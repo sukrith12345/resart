@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gourmet Restaurant POS</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="top-nav glass">
+            <div class="logo">
+                <i class="ph ph-bowl-food"></i>
+                <h2>TastePOS</h2>
+            </div>
+            <div class="nav-actions">
+                <button class="nav-btn active" onclick="switchView('home')">
+                    <i class="ph ph-house"></i> Home
+                </button>
+                <button class="nav-btn" onclick="switchView('manage')">
+                    <i class="ph ph-note-pencil"></i> Manage Menu
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+
+            <!-- HOME VIEW (POS + CART) -->
+            <section id="home-view" class="view active">
+                <div class="menu-section">
+                    <div class="search-bar glass">
+                        <i class="ph ph-magnifying-glass"></i>
+                        <input type="text" id="search-input" placeholder="Search menu items..." onkeyup="filterMenu()">
+                    </div>
+                    <div id="menu-grid" class="menu-grid">
+                        <!-- Items Injected Here -->
+                    </div>
+                </div>
+
+                <div class="cart-section glass">
+                    <div class="cart-header">
+                        <h3>Current Order</h3>
+                        <button class="icon-btn danger" onclick="clearCart()"><i class="ph ph-trash"></i></button>
+                    </div>
+                    <div id="cart-items" class="cart-items">
+                        <!-- Cart Items Injected Here -->
+                        <div class="empty-state">Cart is empty</div>
+                    </div>
+                    <div class="cart-footer">
+                        <div class="bill-row">
+                            <span>Subtotal</span>
+                            <span id="bill-subtotal">₹0.00</span>
+                        </div>
+
+                        <div class="bill-row total">
+                            <span>Total</span>
+                            <span id="bill-total">₹0.00</span>
+                        </div>
+                        <div class="cart-actions">
+                            <button class="action-btn secondary" onclick="printBill()"><i class="ph ph-printer"></i>
+                                Print</button>
+                            <button class="action-btn secondary" onclick="downloadBill()"><i
+                                    class="ph ph-download-simple"></i> Save</button>
+                            <button class="action-btn primary" onclick="openPayModal()">Pay Now <i
+                                    class="ph ph-qr-code"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MANAGE MENU VIEW -->
+            <section id="manage-view" class="view">
+                <div class="section-header">
+                    <h2>Manage Menu</h2>
+                    <button class="action-btn primary" onclick="openAddModal()"><i class="ph ph-plus"></i> Add New
+                        Item</button>
+                </div>
+                <div class="table-container glass">
+                    <table id="menu-table">
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th>Price</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+
+
+
+        </main>
+    </div>
+
+    <!-- MODALS -->
+    <div id="pay-modal" class="modal">
+        <div class="modal-content glass">
+            <span class="close-btn" onclick="closeModal('pay-modal')">&times;</span>
+            <h2>Scan to Pay</h2>
+            <div class="qr-box">
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=upi://pay?pa=restaurant@upi"
+                    alt="QR Code">
+            </div>
+            <p>Total: <strong id="pay-total-display">₹0.00</strong></p>
+            <div style="display:flex; gap:10px; margin-top:15px;">
+                <button class="action-btn secondary full-width" onclick="printBill()"><i class="ph ph-printer"></i>
+                    Print</button>
+                <button class="action-btn secondary full-width" onclick="downloadBill()"><i
+                        class="ph ph-download-simple"></i> Download</button>
+                <button class="action-btn success full-width" onclick="confirmPayment()">Confirm Payment</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="item-modal" class="modal">
+        <div class="modal-content glass">
+            <span class="close-btn" onclick="closeModal('item-modal')">&times;</span>
+            <h2 id="modal-title">Add Item</h2>
+            <form id="item-form" onsubmit="saveItem(event)">
+                <input type="hidden" id="edit-id">
+                <div class="input-group">
+                    <label>Item Name</label>
+                    <input type="text" id="item-name" required>
+                </div>
+                <div class="input-group">
+                    <label>Price (₹)</label>
+                    <input type="number" id="item-price" required>
+                </div>
+                <div class="input-group">
+                    <label>Image URL</label>
+                    <input type="url" id="item-image" placeholder="https://..." required>
+                </div>
+                <button type="submit" class="action-btn primary full-width">Save Item</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Hidden Receipt for Print -->
+    <div id="receipt-print" class="hidden-print">
+        <div class="receipt-header">
+            <h3>TastePOS Restaurant</h3>
+            <p>123 Food Street</p>
+            <p id="print-date"></p>
+        </div>
+        <hr>
+        <div id="print-items"></div>
+        <hr>
+        <div class="receipt-footer">
+            <div class="row"><span>Total</span> <strong id="print-total"></strong></div>
+            <p>Thank You!</p>
+        </div>
+    </div>
+
+    <div id="snackbar"></div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
